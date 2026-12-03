@@ -19,6 +19,12 @@ class RolePermissionSeeder extends Seeder
 
         // Create permissions organized by module
         $permissions = [
+            ['name' => 'view-items', 'module' => 'item-masters', 'description' => 'View items'],
+            ['name' => 'manage-items', 'module' => 'item-masters', 'description' => 'Create and edit items'],
+            ['name' => 'view-item-categories', 'module' => 'item-masters', 'description' => 'View item categories'],
+            ['name' => 'manage-item-categories', 'module' => 'item-masters', 'description' => 'Create and edit item categories'],
+            ['name' => 'view-units', 'module' => 'item-masters', 'description' => 'View units of measure and conversions'],
+            ['name' => 'manage-units', 'module' => 'item-masters', 'description' => 'Create and edit units of measure and conversions'],
             // System Module — grants an unconditional super-pass across the whole app.
             // Use this instead of hardcoding an "admin" role name anywhere in code.
             ['name' => 'full-access', 'module' => 'system', 'description' => 'Full access — bypasses all permission checks'],

@@ -116,6 +116,39 @@ CREATE TABLE `grn_items` (
   CONSTRAINT `grn_items_return_item_id_foreign` FOREIGN KEY (`return_item_id`) REFERENCES `return_items` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `item_categories` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(50) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `item_categories_code_unique` (`code`),
+  KEY `item_categories_created_by_foreign` (`created_by`),
+  KEY `item_categories_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `item_categories_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `item_categories_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `item_units` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `item_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `conversion_factor` decimal(18,6) NOT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `item_units_item_id_unit_id_unique` (`item_id`,`unit_id`),
+  KEY `item_units_unit_id_foreign` (`unit_id`),
+  CONSTRAINT `item_units_item_id_foreign` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `item_units_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `items` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `item_code` varchar(255) NOT NULL,
@@ -126,8 +159,22 @@ CREATE TABLE `items` (
   `active` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `category_id` bigint(20) unsigned DEFAULT NULL,
+  `base_unit_id` bigint(20) unsigned DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `sage300_items_item_code_unique` (`item_code`)
+  UNIQUE KEY `sage300_items_item_code_unique` (`item_code`),
+  KEY `items_category_id_foreign` (`category_id`),
+  KEY `items_base_unit_id_foreign` (`base_unit_id`),
+  KEY `items_created_by_foreign` (`created_by`),
+  KEY `items_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `items_base_unit_id_foreign` FOREIGN KEY (`base_unit_id`) REFERENCES `units` (`id`),
+  CONSTRAINT `items_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `item_categories` (`id`),
+  CONSTRAINT `items_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `items_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `job_batches` (
@@ -453,6 +500,29 @@ CREATE TABLE `sub_departments` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `units` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(30) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `allows_fractional` tinyint(1) NOT NULL DEFAULT 0,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `conversion_unit_id` bigint(20) unsigned DEFAULT NULL,
+  `conversion_quantity` decimal(18,6) DEFAULT NULL,
+  `converted_quantity` decimal(18,6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `units_code_unique` (`code`),
+  KEY `units_created_by_foreign` (`created_by`),
+  KEY `units_updated_by_foreign` (`updated_by`),
+  KEY `units_conversion_unit_id_foreign` (`conversion_unit_id`),
+  CONSTRAINT `units_conversion_unit_id_foreign` FOREIGN KEY (`conversion_unit_id`) REFERENCES `units` (`id`),
+  CONSTRAINT `units_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `units_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `user_department` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) unsigned NOT NULL,
@@ -520,5 +590,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (35, '2026_11_26_00
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (36, '2026_11_26_000002_add_gl_accounts_to_stock_movements', 1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (37, '2026_12_03_000001_remove_external_integrations', 1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (38, '2026_12_03_000002_preserve_fractional_movement_quantities', 2);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (39, '2026_12_03_000003_create_item_master_files', 3);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (40, '2026_12_03_000004_move_conversions_to_units', 4);
 
 SET FOREIGN_KEY_CHECKS=1;

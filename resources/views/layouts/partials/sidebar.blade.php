@@ -92,7 +92,7 @@
                 </li>
                 @endif
 
-                @if(Auth::user()->hasAnyPermission(['approve-requisitions', 'issue-requisitions', 'approve-returns', 'view-purchase-orders', 'view-reports', 'view-users', 'view-roles', 'view-permissions', 'view-departments', 'view-sub-departments', 'view-divisions', 'full-access']))
+                @if(Auth::user()->hasAnyPermission(['approve-requisitions', 'issue-requisitions', 'approve-returns', 'view-purchase-orders', 'view-reports', 'view-users', 'view-roles', 'view-permissions', 'view-departments', 'view-sub-departments', 'view-divisions', 'view-items', 'manage-items', 'view-item-categories', 'manage-item-categories', 'view-units', 'manage-units', 'full-access']))
 
                 <li class="nav-header">ADMINISTRATION</li>
 
@@ -237,10 +237,29 @@
                 </li>
                 @endif
 
-                @if(Auth::user()->hasAnyPermission(['view-users', 'view-roles', 'view-permissions', 'view-departments', 'view-sub-departments', 'view-divisions', 'full-access']))
+                @if(Auth::user()->hasAnyPermission(['view-users', 'view-roles', 'view-permissions', 'view-departments', 'view-sub-departments', 'view-divisions', 'view-items', 'manage-items', 'view-item-categories', 'manage-item-categories', 'view-units', 'manage-units', 'full-access']))
                 <li class="nav-header">MASTER FILES</li>
                 @endif
 
+                @if(Auth::user()->hasAnyPermission(['view-items', 'manage-items', 'view-item-categories', 'manage-item-categories', 'view-units', 'manage-units', 'full-access']))
+                <li class="nav-item has-treeview {{ request()->routeIs('items.*', 'item-categories.*', 'units.*') ? 'menu-open' : '' }}">
+                    <a href="#" class="nav-link {{ request()->routeIs('items.*', 'item-categories.*', 'units.*') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-boxes-stacked"></i>
+                        <p>Item Masters<i class="right fas fa-angle-left"></i></p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                        @foreach([
+                            ['items', 'Items', ['view-items', 'manage-items', 'full-access']],
+                            ['item-categories', 'Categories', ['view-item-categories', 'manage-item-categories', 'full-access']],
+                            ['units', 'Units', ['view-units', 'manage-units', 'full-access']],
+                        ] as [$masterRoute, $masterLabel, $masterPermissions])
+                            @if(Auth::user()->hasAnyPermission($masterPermissions))
+                            <li class="nav-item"><a href="{{ route($masterRoute.'.index') }}" class="nav-link {{ request()->routeIs($masterRoute.'.*') ? 'active' : '' }}"><i class="far fa-circle nav-icon"></i><p>{{ $masterLabel }}</p></a></li>
+                            @endif
+                        @endforeach
+                    </ul>
+                </li>
+                @endif
 
                 <!-- AUTHENTICATION Dropdown -->
                 @if(Auth::user()->hasAnyPermission(['view-users', 'view-roles', 'view-permissions']))

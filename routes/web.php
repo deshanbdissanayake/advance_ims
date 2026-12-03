@@ -62,6 +62,19 @@ Route::middleware(['auth'])->group(function () {
     // Admin routes — access governed by per-route permissions (not a hardcoded admin role)
     Route::prefix('admin')->group(function () {
 
+        foreach ([
+            ['item-categories', App\Http\Controllers\Admin\ItemCategoryController::class, 'category', 'view-item-categories', 'manage-item-categories'],
+            ['units', App\Http\Controllers\Admin\UnitController::class, 'unit', 'view-units', 'manage-units'],
+            ['items', App\Http\Controllers\Admin\ItemController::class, 'item', 'view-items', 'manage-items'],
+        ] as [$path, $controller, $parameter, $viewPermission, $managePermission]) {
+            Route::get($path, [$controller, 'index'])->middleware("permission:$viewPermission,$managePermission")->name("$path.index");
+            Route::get("$path/create", [$controller, 'create'])->middleware("permission:$managePermission")->name("$path.create");
+            Route::post($path, [$controller, 'store'])->middleware("permission:$managePermission")->name("$path.store");
+            Route::get("$path/{{$parameter}}/edit", [$controller, 'edit'])->middleware("permission:$managePermission")->name("$path.edit");
+            Route::put("$path/{{$parameter}}", [$controller, 'update'])->middleware("permission:$managePermission")->name("$path.update");
+        }
+        Route::get('items/{item}', [App\Http\Controllers\Admin\ItemController::class, 'show'])->middleware('permission:view-items,manage-items')->name('items.show');
+
         // User Management
         Route::get('users', [UserController::class, 'index'])->middleware('permission:view-users')->name('users.index');
         Route::get('users/create', [UserController::class, 'create'])->middleware('permission:create-users')->name('users.create');

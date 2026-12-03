@@ -13,6 +13,12 @@ class Item extends Model
         'unit',
         'average_cost',
         'active',
+        'name',
+        'category_id',
+        'base_unit_id',
+        'notes',
+        'created_by',
+        'updated_by',
     ];
 
     protected $casts = [
@@ -24,4 +30,15 @@ class Item extends Model
     {
         return $query->where('active', true);
     }
+
+    public function itemCategory(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(ItemCategory::class, 'category_id');
+    }
+
+    public function baseUnit(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Unit::class, 'base_unit_id');
+    }
+
 }
