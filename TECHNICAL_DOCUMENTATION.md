@@ -707,7 +707,7 @@ Install PHP 8.2+, Composer, and Node.js. From the repository root:
 composer install
 Copy-Item .env.example .env
 php artisan key:generate
-New-Item -ItemType File database/database.sqlite -ErrorAction SilentlyContinue
+# Configure the MySQL credentials in .env and create advance_ims first.
 php artisan migrate --seed
 npm ci
 npm run build
