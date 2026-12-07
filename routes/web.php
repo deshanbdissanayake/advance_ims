@@ -62,6 +62,21 @@ Route::middleware(['auth'])->group(function () {
     // Admin routes — access governed by per-route permissions (not a hardcoded admin role)
     Route::prefix('admin')->group(function () {
 
+        Route::get('locations', [App\Http\Controllers\Admin\StockLocationController::class, 'index'])->middleware('permission:view-locations,manage-locations')->name('locations.index');
+        Route::get('locations/create', [App\Http\Controllers\Admin\StockLocationController::class, 'create'])->middleware('permission:manage-locations')->name('locations.create');
+        Route::post('locations', [App\Http\Controllers\Admin\StockLocationController::class, 'store'])->middleware('permission:manage-locations')->name('locations.store');
+        Route::get('locations/{location}/edit', [App\Http\Controllers\Admin\StockLocationController::class, 'edit'])->middleware('permission:manage-locations')->name('locations.edit');
+        Route::put('locations/{location}', [App\Http\Controllers\Admin\StockLocationController::class, 'update'])->middleware('permission:manage-locations')->name('locations.update');
+        Route::get('opening-stock', [App\Http\Controllers\Admin\OpeningStockController::class, 'index'])->middleware('permission:view-opening-stock,manage-opening-stock,post-opening-stock,reverse-opening-stock')->name('opening-stock.index');
+        Route::get('opening-stock/create', [App\Http\Controllers\Admin\OpeningStockController::class, 'create'])->middleware('permission:manage-opening-stock')->name('opening-stock.create');
+        Route::post('opening-stock', [App\Http\Controllers\Admin\OpeningStockController::class, 'store'])->middleware('permission:manage-opening-stock')->name('opening-stock.store');
+        Route::get('opening-stock/{opening}/edit', [App\Http\Controllers\Admin\OpeningStockController::class, 'edit'])->middleware('permission:manage-opening-stock')->name('opening-stock.edit');
+        Route::put('opening-stock/{opening}', [App\Http\Controllers\Admin\OpeningStockController::class, 'update'])->middleware('permission:manage-opening-stock')->name('opening-stock.update');
+        Route::get('opening-stock/{opening}', [App\Http\Controllers\Admin\OpeningStockController::class, 'show'])->middleware('permission:view-opening-stock,manage-opening-stock,post-opening-stock,reverse-opening-stock')->name('opening-stock.show');
+        Route::post('opening-stock/{opening}/post', [App\Http\Controllers\Admin\OpeningStockController::class, 'post'])->middleware('permission:post-opening-stock')->name('opening-stock.post');
+        Route::post('opening-stock/{opening}/reverse', [App\Http\Controllers\Admin\OpeningStockController::class, 'reverse'])->middleware('permission:reverse-opening-stock')->name('opening-stock.reverse');
+        Route::get('stock', [App\Http\Controllers\Admin\StockEnquiryController::class, 'index'])->middleware('permission:view-stock')->name('stock.index');
+
         foreach ([
             ['item-categories', App\Http\Controllers\Admin\ItemCategoryController::class, 'category', 'view-item-categories', 'manage-item-categories'],
             ['units', App\Http\Controllers\Admin\UnitController::class, 'unit', 'view-units', 'manage-units'],

@@ -14,7 +14,23 @@ Each unit can optionally define one conversion relationship to another existing 
 
 Access is controlled by the `view-items`/`manage-items`, `view-item-categories`/`manage-item-categories`, and `view-units`/`manage-units` permissions. Full-access users can manage all three. Assign other access through role permissions.
 
-This phase adds master data only. It does not add stock balances, FIFO costs, locations, adjustments, transfers, or item selections to the existing requisition/return forms.
+Item master records remain separate from the existing requisition and return forms. Inventory opening balances and enquiry are available as described below; issuing, returns, purchasing, adjustments, and transfers are not connected to these balances yet.
+
+## Locations and manual opening stock
+
+Use the **Inventory** sidebar:
+
+1. **Locations:** Main Store (`MAIN`) and Used Items (`USED`) are created by migration. Add additional stores or used-item locations with unique codes. The main store stays active, and locations holding stock cannot be deactivated.
+2. **Opening Stock:** Enter an opening date, optional reference/notes, and item/location lines. Each line has an entered unit, quantity, cost **per entered unit**, and FIFO layer date. Add separate lines for different costs or receipt dates, including multiple layers for one item/location. FIFO dates cannot be later than the opening date.
+3. **Save Draft & Review:** Saving a draft calculates and displays quantities and costs in the item's selected stock unit without changing stock. For example, 2 PACK at 1,200/PACK with 1 PACK = 12 PCS creates a reviewed quantity of 24 PCS, unit cost 100/PCS, and total value 2,400.
+4. **Post Opening Stock:** Posting atomically creates movement records, FIFO layers, and balances per item/location. An item/location can have only one unreversed posted opening; include all its initial layers in the same document. Duplicate posting does not create duplicate stock.
+5. **Stock Enquiry:** Filter stock balances and valuation, remaining FIFO layers (oldest layer date first), and dated movement history by item/location. Values come from saved extended costs rather than multiplying rounded unit costs.
+
+Posted documents are immutable. To correct an opening, provide a reason and reverse it while every layer remains unconsumed, then create a replacement opening. Reversal retains the original document, negative movements, user and timestamp; it cannot be repeated to remove stock twice. Layer values and source unit conversion definitions are saved for traceability. An item's stock unit and unit conversion definitions used by posted inventory cannot be changed; create a new unit for a different definition. If definitions change while a draft is pending, edit/save the draft again to review its new converted quantities before posting.
+
+Stock quantities use six decimal places, entered costs and extended values use eight, and calculated stock-unit costs use ten. Conversions use exact rational arithmetic in `brick/math`; quantities that cannot be represented exactly at stock precision are rejected. Whole-unit settings are enforced for both entered and converted quantities.
+
+Permissions are `view-locations`, `manage-locations`, `view-opening-stock`, `manage-opening-stock`, `post-opening-stock`, `reverse-opening-stock`, and `view-stock`. Full-access users can perform all actions. Draft clerks do not automatically get posting/reversal rights. No purchasing GRNs, vendor connections, reservations, stock adjustments, location transfers, or FIFO issues are introduced in this phase.
 
 ## Local setup
 

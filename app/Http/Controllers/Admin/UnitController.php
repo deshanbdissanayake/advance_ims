@@ -36,10 +36,28 @@ class UnitController extends Controller
 
     public function update(ItemMasterRecordRequest $request, Unit $unit)
     {
-        if (!$request->boolean('active') && ($unit->baseItems()->where('active', true)->exists() || $unit->dependentUnits()->where('active', true)->exists())) {
-            throw ValidationException::withMessages(['active' => 'Deactivate or reassign active items and conversions using this unit first.']);
-        }
-        $unit->update($this->unitData($request) + ['updated_by' => $request->user()->id]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $unit) {
+            $units = Unit::orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $unit = $units[$unit->id];
+            $visited = [$unit->id];
+            $next = $request->filled('conversion_unit_id') ? $request->integer('conversion_unit_id') : null;
+            while ($next !== null) {
+                if (in_array($next, $visited)) throw ValidationException::withMessages(['conversion_unit_id' => 'Circular unit conversions are not allowed.']);
+                $visited[] = $next;
+                $target = $units[$next] ?? null;
+                if (!$target || ($request->boolean('active') && !$target->active)) throw ValidationException::withMessages(['conversion_unit_id' => 'Select an active conversion unit.']);
+                $next = $target->conversion_unit_id;
+            }
+            $proposed = clone $unit;
+            $proposed->fill($this->unitData($request));
+            if ($proposed->isDirty(['code', 'allows_fractional', 'conversion_unit_id', 'conversion_quantity', 'converted_quantity']) && \App\Models\OpeningStockLine::whereJsonContains('unit_path_ids', $unit->id)->whereHas('openingStock', fn($q) => $q->whereIn('status', ['posted', 'reversed']))->exists()) {
+                throw ValidationException::withMessages(['conversion_unit_id' => 'This unit definition is used by posted inventory. Create a new unit for a different conversion.']);
+            }
+            if (!$request->boolean('active') && ($unit->baseItems()->where('active', true)->exists() || $unit->dependentUnits()->where('active', true)->exists())) {
+                throw ValidationException::withMessages(['active' => 'Deactivate or reassign active items and conversions using this unit first.']);
+            }
+            $unit->update($this->unitData($request) + ['updated_by' => $request->user()->id]);
+        });
         return redirect()->route('units.index')->with('success', 'Unit updated.');
     }
 

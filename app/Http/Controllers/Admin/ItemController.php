@@ -51,8 +51,15 @@ class ItemController extends Controller
     private function save(ItemRequest $request, Item $item): Item
     {
         return DB::transaction(function () use ($request, $item) {
+            Unit::orderBy('id')->lockForUpdate()->get();
             if ($item->exists) $item = Item::lockForUpdate()->findOrFail($item->id);
             $data = $request->validated();
+            if ($item->exists && (int) $item->base_unit_id !== (int) $data['base_unit_id'] && \App\Models\StockMovement::where('item_id', $item->id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['base_unit_id' => 'The stock unit cannot change after inventory has been posted.']);
+            }
+            if ($item->exists && !filter_var($data['active'], FILTER_VALIDATE_BOOLEAN) && \App\Models\StockBalance::where('item_id', $item->id)->where('quantity', '>', 0)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['active' => 'An item holding stock cannot be deactivated.']);
+            }
             $category = ItemCategory::findOrFail($data['category_id']);
             $base = Unit::findOrFail($data['base_unit_id']);
             $item->fill(collect($data)->except('conversions')->all());

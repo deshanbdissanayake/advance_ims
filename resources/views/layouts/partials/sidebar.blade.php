@@ -92,6 +92,19 @@
                 </li>
                 @endif
 
+                @if(Auth::user()->hasAnyPermission(['view-locations', 'manage-locations', 'view-opening-stock', 'manage-opening-stock', 'post-opening-stock', 'reverse-opening-stock', 'view-stock', 'full-access']))
+                <li class="nav-header">INVENTORY</li>
+                @foreach([
+                    ['locations.index', 'Locations', 'fas fa-warehouse', ['view-locations', 'manage-locations', 'full-access'], 'locations.*'],
+                    ['opening-stock.index', 'Opening Stock', 'fas fa-box-open', ['view-opening-stock', 'manage-opening-stock', 'post-opening-stock', 'reverse-opening-stock', 'full-access'], 'opening-stock.*'],
+                    ['stock.index', 'Stock Enquiry', 'fas fa-layer-group', ['view-stock', 'full-access'], 'stock.*'],
+                ] as [$inventoryRoute, $inventoryLabel, $inventoryIcon, $inventoryPermissions, $inventoryPattern])
+                    @if(Auth::user()->hasAnyPermission($inventoryPermissions))
+                    <li class="nav-item"><a href="{{ route($inventoryRoute) }}" class="nav-link {{ request()->routeIs($inventoryPattern) ? 'active' : '' }}"><i class="nav-icon {{ $inventoryIcon }}"></i><p>{{ $inventoryLabel }}</p></a></li>
+                    @endif
+                @endforeach
+                @endif
+
                 @if(Auth::user()->hasAnyPermission(['approve-requisitions', 'issue-requisitions', 'approve-returns', 'view-purchase-orders', 'view-reports', 'view-users', 'view-roles', 'view-permissions', 'view-departments', 'view-sub-departments', 'view-divisions', 'view-items', 'manage-items', 'view-item-categories', 'manage-item-categories', 'view-units', 'manage-units', 'full-access']))
 
                 <li class="nav-header">ADMINISTRATION</li>

@@ -19,6 +19,13 @@ class RolePermissionSeeder extends Seeder
 
         // Create permissions organized by module
         $permissions = [
+            ['name' => 'view-locations', 'module' => 'inventory', 'description' => 'View stock locations'],
+            ['name' => 'manage-locations', 'module' => 'inventory', 'description' => 'Create and edit stock locations'],
+            ['name' => 'view-opening-stock', 'module' => 'inventory', 'description' => 'View opening stock documents'],
+            ['name' => 'manage-opening-stock', 'module' => 'inventory', 'description' => 'Create and edit opening stock drafts'],
+            ['name' => 'post-opening-stock', 'module' => 'inventory', 'description' => 'Post opening stock to inventory'],
+            ['name' => 'reverse-opening-stock', 'module' => 'inventory', 'description' => 'Reverse unconsumed opening stock'],
+            ['name' => 'view-stock', 'module' => 'inventory', 'description' => 'View stock balances, FIFO layers and movements'],
             ['name' => 'view-items', 'module' => 'item-masters', 'description' => 'View items'],
             ['name' => 'manage-items', 'module' => 'item-masters', 'description' => 'Create and edit items'],
             ['name' => 'view-item-categories', 'module' => 'item-masters', 'description' => 'View item categories'],

@@ -203,11 +203,99 @@ CREATE TABLE `jobs` (
   KEY `jobs_queue_index` (`queue`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `locations` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(50) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `type` varchar(10) NOT NULL DEFAULT 'store',
+  `main_slot` tinyint(3) unsigned DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `locations_code_unique` (`code`),
+  UNIQUE KEY `locations_main_slot_unique` (`main_slot`),
+  KEY `locations_created_by_foreign` (`created_by`),
+  KEY `locations_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `locations_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `locations_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `migrations` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `opening_stock_lines` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `opening_stock_id` bigint(20) unsigned NOT NULL,
+  `item_id` bigint(20) unsigned NOT NULL,
+  `location_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `stock_unit_id` bigint(20) unsigned NOT NULL,
+  `quantity` decimal(20,6) NOT NULL,
+  `unit_cost` decimal(24,8) NOT NULL,
+  `stock_quantity` decimal(20,6) NOT NULL,
+  `stock_unit_cost` decimal(24,10) NOT NULL,
+  `total_value` decimal(24,8) NOT NULL,
+  `fifo_date` date NOT NULL,
+  `item_code` varchar(255) NOT NULL,
+  `item_name` varchar(255) NOT NULL,
+  `location_code` varchar(255) NOT NULL,
+  `location_name` varchar(255) NOT NULL,
+  `unit_code` varchar(255) NOT NULL,
+  `stock_unit_code` varchar(255) NOT NULL,
+  `conversion_snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`conversion_snapshot`)),
+  `unit_path_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`unit_path_ids`)),
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `opening_stock_lines_opening_stock_id_foreign` (`opening_stock_id`),
+  KEY `opening_stock_lines_item_id_foreign` (`item_id`),
+  KEY `opening_stock_lines_location_id_foreign` (`location_id`),
+  KEY `opening_stock_lines_unit_id_foreign` (`unit_id`),
+  KEY `opening_stock_lines_stock_unit_id_foreign` (`stock_unit_id`),
+  CONSTRAINT `opening_stock_lines_item_id_foreign` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  CONSTRAINT `opening_stock_lines_location_id_foreign` FOREIGN KEY (`location_id`) REFERENCES `locations` (`id`),
+  CONSTRAINT `opening_stock_lines_opening_stock_id_foreign` FOREIGN KEY (`opening_stock_id`) REFERENCES `opening_stocks` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `opening_stock_lines_stock_unit_id_foreign` FOREIGN KEY (`stock_unit_id`) REFERENCES `units` (`id`),
+  CONSTRAINT `opening_stock_lines_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `opening_stocks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `number` varchar(30) DEFAULT NULL,
+  `submission_key` char(36) NOT NULL,
+  `opening_date` date NOT NULL,
+  `reference` varchar(150) DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `status` varchar(10) NOT NULL DEFAULT 'draft',
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `posted_by` bigint(20) unsigned DEFAULT NULL,
+  `posted_at` timestamp NULL DEFAULT NULL,
+  `reversed_by` bigint(20) unsigned DEFAULT NULL,
+  `reversed_at` timestamp NULL DEFAULT NULL,
+  `reversal_reason` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `opening_stocks_submission_key_unique` (`submission_key`),
+  UNIQUE KEY `opening_stocks_number_unique` (`number`),
+  KEY `opening_stocks_created_by_foreign` (`created_by`),
+  KEY `opening_stocks_updated_by_foreign` (`updated_by`),
+  KEY `opening_stocks_posted_by_foreign` (`posted_by`),
+  KEY `opening_stocks_reversed_by_foreign` (`reversed_by`),
+  KEY `opening_stocks_status_index` (`status`),
+  CONSTRAINT `opening_stocks_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `opening_stocks_posted_by_foreign` FOREIGN KEY (`posted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `opening_stocks_reversed_by_foreign` FOREIGN KEY (`reversed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `opening_stocks_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `password_reset_tokens` (
@@ -487,6 +575,92 @@ CREATE TABLE `sessions` (
   KEY `sessions_last_activity_index` (`last_activity`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `stock_balances` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `item_id` bigint(20) unsigned NOT NULL,
+  `location_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `quantity` decimal(20,6) NOT NULL DEFAULT 0.000000,
+  `value` decimal(24,8) NOT NULL DEFAULT 0.00000000,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `stock_balances_item_id_location_id_unique` (`item_id`,`location_id`),
+  KEY `stock_balances_location_id_foreign` (`location_id`),
+  KEY `stock_balances_unit_id_foreign` (`unit_id`),
+  CONSTRAINT `stock_balances_item_id_foreign` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  CONSTRAINT `stock_balances_location_id_foreign` FOREIGN KEY (`location_id`) REFERENCES `locations` (`id`),
+  CONSTRAINT `stock_balances_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `stock_layers` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `opening_stock_line_id` bigint(20) unsigned NOT NULL,
+  `item_id` bigint(20) unsigned NOT NULL,
+  `location_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `fifo_date` date NOT NULL,
+  `original_quantity` decimal(20,6) NOT NULL,
+  `remaining_quantity` decimal(20,6) NOT NULL,
+  `unit_cost` decimal(24,10) NOT NULL,
+  `original_value` decimal(24,8) NOT NULL,
+  `remaining_value` decimal(24,8) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `stock_layers_opening_stock_line_id_unique` (`opening_stock_line_id`),
+  KEY `stock_layers_location_id_foreign` (`location_id`),
+  KEY `stock_layers_unit_id_foreign` (`unit_id`),
+  KEY `stock_layers_fifo_index` (`item_id`,`location_id`,`fifo_date`,`id`),
+  CONSTRAINT `stock_layers_item_id_foreign` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  CONSTRAINT `stock_layers_location_id_foreign` FOREIGN KEY (`location_id`) REFERENCES `locations` (`id`),
+  CONSTRAINT `stock_layers_opening_stock_line_id_foreign` FOREIGN KEY (`opening_stock_line_id`) REFERENCES `opening_stock_lines` (`id`),
+  CONSTRAINT `stock_layers_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `stock_movements` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `opening_stock_line_id` bigint(20) unsigned NOT NULL,
+  `stock_layer_id` bigint(20) unsigned NOT NULL,
+  `item_id` bigint(20) unsigned NOT NULL,
+  `location_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `type` varchar(30) NOT NULL,
+  `movement_date` date NOT NULL,
+  `quantity` decimal(20,6) NOT NULL,
+  `value` decimal(24,8) NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `stock_movements_opening_stock_line_id_type_unique` (`opening_stock_line_id`,`type`),
+  KEY `stock_movements_stock_layer_id_foreign` (`stock_layer_id`),
+  KEY `stock_movements_item_id_foreign` (`item_id`),
+  KEY `stock_movements_location_id_foreign` (`location_id`),
+  KEY `stock_movements_unit_id_foreign` (`unit_id`),
+  KEY `stock_movements_created_by_foreign` (`created_by`),
+  KEY `stock_movements_movement_date_index` (`movement_date`),
+  CONSTRAINT `stock_movements_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `stock_movements_item_id_foreign` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  CONSTRAINT `stock_movements_location_id_foreign` FOREIGN KEY (`location_id`) REFERENCES `locations` (`id`),
+  CONSTRAINT `stock_movements_opening_stock_line_id_foreign` FOREIGN KEY (`opening_stock_line_id`) REFERENCES `opening_stock_lines` (`id`),
+  CONSTRAINT `stock_movements_stock_layer_id_foreign` FOREIGN KEY (`stock_layer_id`) REFERENCES `stock_layers` (`id`),
+  CONSTRAINT `stock_movements_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `stock_opening_positions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `item_id` bigint(20) unsigned NOT NULL,
+  `location_id` bigint(20) unsigned NOT NULL,
+  `opening_stock_id` bigint(20) unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `stock_opening_positions_item_id_location_id_unique` (`item_id`,`location_id`),
+  KEY `stock_opening_positions_location_id_foreign` (`location_id`),
+  KEY `stock_opening_positions_opening_stock_id_foreign` (`opening_stock_id`),
+  CONSTRAINT `stock_opening_positions_item_id_foreign` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  CONSTRAINT `stock_opening_positions_location_id_foreign` FOREIGN KEY (`location_id`) REFERENCES `locations` (`id`),
+  CONSTRAINT `stock_opening_positions_opening_stock_id_foreign` FOREIGN KEY (`opening_stock_id`) REFERENCES `opening_stocks` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `sub_departments` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
@@ -592,5 +766,6 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (37, '2026_12_03_00
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (38, '2026_12_03_000002_preserve_fractional_movement_quantities', 2);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (39, '2026_12_03_000003_create_item_master_files', 3);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (40, '2026_12_03_000004_move_conversions_to_units', 4);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (41, '2026_12_07_000001_create_inventory_foundation', 5);
 
 SET FOREIGN_KEY_CHECKS=1;
