@@ -14,6 +14,9 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\Admin\ReturnApprovalController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\PurchaseOrderController;
+use App\Http\Controllers\Admin\VendorController;
+use App\Http\Controllers\Admin\TaxClassController;
+
 
 
 Route::get('/', function () {
@@ -152,6 +155,9 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('divisions/{division}', [DivisionController::class, 'update'])->middleware('permission:edit-divisions');
         Route::delete('divisions/{division}', [DivisionController::class, 'destroy'])->middleware('permission:delete-divisions')->name('divisions.destroy');
 
+          // Vendor and Tax Management
+        Route::resource('vendors', VendorController::class);
+        Route::resource('tax-classes', TaxClassController::class);
     });
 
     // Requisition approval routes — permission-gated, no role:admin required
